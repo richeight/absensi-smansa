@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  nip       String   @unique
+  password  String
+  role      String   @default("EMPLOYEE") // EMPLOYEE, ADMIN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendance Attendance[]
+  leaves     Leave[]
+}
+
+model Attendance {
+  id            String   @id @default(uuid())
+  userId        String
+  date          String   // Format YYYY-MM-DD for easier querying
+  clockInTime   DateTime?
+  clockOutTime  DateTime?
+  clockInPhoto  String?  // Base64 or path
+  clockOutPhoto String?  // Base64 or path
+  status        String   // PRESENT, LATE, ABSENT, NO_CLOCK_OUT
+  latIn         Float?
+  lngIn         Float?
+  latOut        Float?
+  lngOut        Float?
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, date])
+}
+
+model Leave {
+  id        String   @id @default(uuid())
+  userId    String
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  type      String   @default("CAP") // S = Sakit, CAP = Alasan Penting
+  status    String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SystemConfig {
+  id            String  @id @default("config") // Singleton
+  officeLat     Float   @default(-6.7053) // Default to approximate Rembang location
+  officeLng     Float   @default(111.3414)
+  officeRadius  Int     @default(100) // Meters
+  workStartTime String  @default("07:00")
+  workEndTime   String  @default("16:00")
+}
+
+model WorkdayOverride {
+  date      String  @id
+  isWorkday Boolean
+}
